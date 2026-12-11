@@ -44,6 +44,8 @@ schema:
   llm_type: list(openai-completions|openai-responses|anthropic|google|google-vertex|azure-openai-responses|mistral)
   llm_api_key: password?
   model_name: str?
+  thinking_format: list(qwen-chat-template|qwen|openai|deepseek|zai|openrouter)?
+  thinking_level: list(off|minimal|low|medium|high)?
   ha_url: url?
   ha_token: password?
   automation_history_max_versions: int(0,)?

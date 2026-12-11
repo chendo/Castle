@@ -48,6 +48,15 @@ function llmApiKey(): string {
 function llmType(): string {
   return Deno.env.get("LLM_TYPE") ?? "openai-completions";
 }
+/** How to send the thinking switch, in pi-ai's `compat.thinkingFormat` terms
+ *  (e.g. `qwen-chat-template` for llama.cpp/vLLM serving Qwen, `openai` for
+ *  `reasoning_effort`). Unset: send nothing and let the model use its default. */
+function thinkingFormat(): string | undefined {
+  return Deno.env.get("CASTLE_THINKING_FORMAT") || undefined;
+}
+function thinkingLevel(): string {
+  return Deno.env.get("CASTLE_THINKING_LEVEL") || "low";
+}
 
 /** Pulls the upstream /v1/models list. Used by the browser model picker. */
 export async function listUpstreamModels(): Promise<Array<{ id: string }>> {
@@ -73,13 +82,18 @@ export async function writeModelsJson(): Promise<void> {
   const url = llmUrl();
   const input = await detectModelInput(url, key, activeModelId);
   console.log(`[castle] model ${activeModelId} input modalities: ${input.join(", ")}`);
+  const format = thinkingFormat();
   const config = {
     providers: {
       local: {
         baseUrl: url,
         api: llmType(),
         apiKey: key,
-        compat: { supportsDeveloperRole: false, supportsReasoningEffort: false },
+        compat: {
+          supportsDeveloperRole: false,
+          supportsReasoningEffort: format === "openai",
+          ...(format ? { thinkingFormat: format } : {}),
+        },
         models: [{
           id: activeModelId,
           name: activeModelId,
@@ -88,7 +102,8 @@ export async function writeModelsJson(): Promise<void> {
           // override (MODEL_CONTEXT_WINDOW) lives in settings.ts.
           contextWindow: 8192,
           maxTokens: 4096,
-          reasoning: false,
+          // pi-ai only sends a thinking control for reasoning models.
+          reasoning: format !== undefined,
           input,
           cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
         }],
@@ -298,7 +313,7 @@ export function getAgentSession(ha: HAClient): Promise<AgentSession> {
             keepRecentTokens,
           },
         }),
-        thinkingLevel: "low",
+        thinkingLevel: thinkingLevel() as NonNullable<Parameters<typeof createAgentSession>[0]>["thinkingLevel"],
       });
 
       // Per-turn guardrails: stop the agent if it goes berserk with tool calls.

@@ -148,6 +148,8 @@ across updates. The build runs again, so allow a few minutes.
 | `llm_type` | yes | `openai-completions` | Endpoint shape. Keep `openai-completions` for LM Studio / llama.cpp / vLLM / Ollama. The other values (`openai-responses`, `anthropic`, `google`, `google-vertex`, `azure-openai-responses`, `mistral`) exist for users routing through a specific cloud provider. |
 | `llm_api_key` | no | _empty_ | Only needed if the LLM endpoint requires auth. |
 | `model_name` | no | _empty_ | Leave blank to use the first model the endpoint reports. |
+| `thinking_format` | no | _empty_ | How to tell the model to think or not. Use `qwen-chat-template` for Qwen on llama.cpp or vLLM, `openai` for servers that take `reasoning_effort`, or `qwen`, `deepseek`, `zai`, `openrouter` for those APIs. Leave blank to send nothing, so the model thinks or not by its own default. |
+| `thinking_level` | no | `low` | Used only with `thinking_format`. `off` skips thinking, which cuts voice replies from several seconds to about one on Qwen. Qwen's switch is on/off only, so any level other than `off` means thinking on. |
 | `ha_url` | no | auto | Override only if pointing Castle at a different HA instance. Auto-detected via Supervisor by default. |
 | `ha_token` | no | auto | Same — Supervisor auto-injects a scoped token, so no long-lived access token to manage. |
 

@@ -20,6 +20,8 @@ const ENV_KEYS: Record<string, string> = {
   llm_type: "LLM_TYPE",
   llm_api_key: "LLM_API_KEY",
   model_name: "MODEL_NAME",
+  thinking_format: "CASTLE_THINKING_FORMAT",
+  thinking_level: "CASTLE_THINKING_LEVEL",
   ha_url: "HA_URL",
   ha_token: "HA_TOKEN",
   castle_auth_token: "CASTLE_AUTH_TOKEN",
