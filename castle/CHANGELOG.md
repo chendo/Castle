@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- **New options `thinking_format` and `thinking_level` control whether the model thinks.** Castle never sent a thinking control, so thinking models such as Qwen always reasoned before answering, which made Assist voice replies take 3 to 13 seconds. Set `thinking_format: qwen-chat-template` and `thinking_level: off` to send `chat_template_kwargs.enable_thinking: false`; on Qwen behind llama.cpp the same question then answers in about one second. Both options are unset by default, which keeps the old behaviour.
+
 ## 0.4.1
 
 - **Fix: camera snapshots were never shown to vision models served by llama.cpp / llmswarm.** Image-input detection only asked LM Studio's `/api/v0`, so every other backend was treated as text-only and `ha_get_camera_snapshot` withheld the image. Detection now tries `/v1/models` `architecture.input_modalities` (llmswarm / OpenRouter shape), then LM Studio `/api/v0`, then llama.cpp `/props` `modalities.vision`, taking the first real answer; non-JSON responses (e.g. a proxy's SPA fallback page) count as no answer.
