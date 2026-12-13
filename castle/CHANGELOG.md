@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- **New option `cache_keepwarm_minutes` keeps the LLM's prompt cache warm.** Castle warmed the cache only once at startup, so on a server shared with other clients the first step of a voice turn often re-read the whole 17K-token system prompt (20 s on Qwen behind MLX). When set, Castle re-sends its current prompt (system prompt, tools and conversation so far) for a one-token reply after that many idle minutes. The refresh is built through the agent's own context pipeline, so it caches exactly the prefix the next turn sends, and it never touches the session, so a conversation in progress is kept. Failures back off up to 8× the interval. Off by default.
+
 ## 0.4.2
 
 - **New options `thinking_format` and `thinking_level` control whether the model thinks.** Castle never sent a thinking control, so thinking models such as Qwen always reasoned before answering, which made Assist voice replies take 3 to 13 seconds. Set `thinking_format: qwen-chat-template` and `thinking_level: off` to send `chat_template_kwargs.enable_thinking: false`; on Qwen behind llama.cpp the same question then answers in about one second. Both options are unset by default, which keeps the old behaviour.
