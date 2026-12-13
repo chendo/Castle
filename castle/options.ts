@@ -22,6 +22,7 @@ const ENV_KEYS: Record<string, string> = {
   model_name: "MODEL_NAME",
   thinking_format: "CASTLE_THINKING_FORMAT",
   thinking_level: "CASTLE_THINKING_LEVEL",
+  cache_keepwarm_minutes: "CASTLE_CACHE_KEEPWARM_MINUTES",
   ha_url: "HA_URL",
   ha_token: "HA_TOKEN",
   castle_auth_token: "CASTLE_AUTH_TOKEN",

@@ -25,6 +25,7 @@ import {
   type QueuedRequest,
   trimSessions,
   warmupPromptCache,
+  startPromptCacheKeepWarm,
   writeModelsJson,
   deleteSession,
 } from "./agent.ts";
@@ -211,6 +212,8 @@ function setupHaSupervisor(): void {
             void warmupPromptCache(ha).then((result) => {
               if (result) broadcastCacheWarmed(result);
             });
+            const keepWarmMinutes = Number(Deno.env.get("CASTLE_CACHE_KEEPWARM_MINUTES") ?? "0");
+            if (keepWarmMinutes > 0) startPromptCacheKeepWarm(ha, keepWarmMinutes * 60_000);
           }
         } else {
           console.log(`[castle] reconnected (${n} entities)`);

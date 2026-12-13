@@ -465,6 +465,8 @@ interface QueueJob {
 
 const queue: QueueJob[] = [];
 let running = false;
+/** When the last queued job (user turn, warmup or cache refresh) finished. */
+let lastLlmUseAt = 0;
 
 // Observable request log: queued + running + a bounded tail of finished
 // requests, oldest-first. main.ts subscribes to broadcast it over the WS.
@@ -534,6 +536,7 @@ async function drainQueue(): Promise<void> {
         req.error = (err as Error).message;
       }
     } finally {
+      lastLlmUseAt = Date.now();
       if (req) {
         req.completedAt = Date.now();
         runningId = null;
@@ -876,4 +879,65 @@ export async function warmupPromptCache(ha: HAClient): Promise<WarmupResult | nu
     } });
     drainQueue();
   });
+}
+
+/**
+ * Re-send the live session's prompt prefix (system prompt, tools and the
+ * conversation so far) for a one-token reply, so the next real turn reuses the
+ * LLM server's prompt cache even after other clients evicted it. Unlike
+ * warmupPromptCache it never prompts or resets the session, so a conversation
+ * in progress is untouched. The request is built through the agent's own
+ * transformContext / convertToLlm / streamFn, so its prefix is byte-identical
+ * to what the next turn sends. Resolves with the duration in ms, or null.
+ */
+export function refreshPromptCache(ha: HAClient): Promise<number | null> {
+  return new Promise((resolve) => {
+    queue.push({ req: null, run: async () => {
+      const t0 = performance.now();
+      try {
+        // deno-lint-ignore no-explicit-any
+        const agent = (await getAgentSession(ha)).agent as any;
+        const s = agent.state;
+        let messages = [
+          ...s.messages,
+          { role: "user", content: "Your output must be empty.", timestamp: Date.now() },
+        ];
+        if (agent.transformContext) messages = await agent.transformContext(messages);
+        const context = { systemPrompt: s.systemPrompt, messages: await agent.convertToLlm(messages), tools: s.tools };
+        const stream = await agent.streamFn(s.model, context, {
+          maxTokens: 1,
+          reasoning: s.thinkingLevel === "off" ? undefined : s.thinkingLevel,
+        });
+        const reply = await stream.result();
+        if (reply.stopReason === "error" || reply.stopReason === "aborted") {
+          throw new Error(reply.errorMessage ?? reply.stopReason);
+        }
+        resolve(Math.round(performance.now() - t0));
+      } catch (err) {
+        console.warn("[castle] prompt cache refresh failed:", (err as Error).message);
+        resolve(null);
+      }
+    } });
+    drainQueue();
+  });
+}
+
+/**
+ * Keep the LLM's prompt cache warm while Castle is idle: once nothing has used
+ * the LLM for `intervalMs`, refresh the cache. On a shared server other
+ * clients' long prompts evict ours, and a cold first step re-reads the whole
+ * system prompt (about 20 s for 17K tokens on Qwen behind MLX). Failures back
+ * off, doubling the wait up to 8× the interval.
+ */
+export function startPromptCacheKeepWarm(ha: HAClient, intervalMs: number): void {
+  let wait = intervalMs;
+  const tick = async () => {
+    if (!running && queue.length === 0 && ha.isConnected && Date.now() - lastLlmUseAt >= wait) {
+      const ms = await refreshPromptCache(ha);
+      if (ms !== null) console.log(`[castle] prompt cache refreshed in ${ms}ms`);
+      wait = ms !== null ? intervalMs : Math.min(wait * 2, intervalMs * 8);
+    }
+    setTimeout(tick, 30_000);
+  };
+  setTimeout(tick, 30_000);
 }

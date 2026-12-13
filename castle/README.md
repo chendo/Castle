@@ -150,6 +150,7 @@ across updates. The build runs again, so allow a few minutes.
 | `model_name` | no | _empty_ | Leave blank to use the first model the endpoint reports. |
 | `thinking_format` | no | _empty_ | How to tell the model to think or not. Use `qwen-chat-template` for Qwen on llama.cpp or vLLM, `openai` for servers that take `reasoning_effort`, or `qwen`, `deepseek`, `zai`, `openrouter` for those APIs. Leave blank to send nothing, so the model thinks or not by its own default. |
 | `thinking_level` | no | `low` | Used only with `thinking_format`. `off` skips thinking, which cuts voice replies from several seconds to about one on Qwen. Qwen's switch is on/off only, so any level other than `off` means thinking on. |
+| `cache_keepwarm_minutes` | no | _empty_ (off) | Re-send Castle's prompt for a one-token reply after this many idle minutes, so a shared LLM server doesn't drop it from its prompt cache. Without it, the first step after an eviction re-reads the whole system prompt (about 20 s for 17K tokens on Qwen behind MLX). Each refresh costs about 2 s of server time while the cache is still warm. `5` is a good start. |
 | `ha_url` | no | auto | Override only if pointing Castle at a different HA instance. Auto-detected via Supervisor by default. |
 | `ha_token` | no | auto | Same — Supervisor auto-injects a scoped token, so no long-lived access token to manage. |
 
